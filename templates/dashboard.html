@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Anime Tracker{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Welcome Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h1 class="display-6">Welcome back, {{ current_user.username }}!</h1>
+            <p class="lead text-muted">Here's your anime tracking overview</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <h3 class="text-success">{{ stats.watching }}</h3>
+                    <small class="text-muted">Watching</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <h3 class="text-info">{{ stats.completed }}</h3>
+                    <small class="text-muted">Completed</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <h3 class="text-warning">{{ stats.on_hold }}</h3>
+                    <small class="text-muted">On Hold</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <h3 class="text-danger">{{ stats.dropped }}</h3>
+                    <small class="text-muted">Dropped</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <h3 class="text-secondary">{{ stats.plan_to_watch }}</h3>
+                    <small class="text-muted">Plan to Watch</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-sm-4 col-6 mb-3">
+            <div class="card stats-card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ stats.total }}</h3>
+                    <small class="text-muted">Total</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Currently Watching -->
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-play-circle"></i> Currently Watching</h5>
+                    <a href="/watchlist?status=watching" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    {% if currently_watching %}
+                        {% for item in currently_watching %}
+                        <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                            <img src="{{ item.anime.image_url or '/static/images/placeholder.jpg' }}" 
+                                 class="rounded me-3" style="width: 60px; height: 80px; object-fit: cover;" 
+                                 alt="{{ item.anime.title }}">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ item.anime.title }}</h6>
+                                <p class="text-muted small mb-1">{{ item.anime.genre }}</p>
+                                <div class="progress progress-bar-custom mb-1">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: {{ item.get_progress_percentage() }}%"
+                                         aria-valuenow="{{ item.get_progress_percentage() }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    {{ item.episodes_watched }}/{{ item.anime.total_episodes }} episodes
+                                    ({{ "%.1f"|format(item.get_progress_percentage()) }}%)
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-play-circle display-4 text-muted"></i>
+                            <p class="text-muted mt-2">You're not currently watching any anime.</p>
+                            <a href="/browse" class="btn btn-primary">Browse Anime</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_items %}
+                        {% for item in recent_items %}
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ item.anime.title }}</h6>
+                                <span class="badge bg-{{ 'success' if item.status == 'watching' else 'info' if item.status == 'completed' else 'warning' if item.status == 'on_hold' else 'danger' if item.status == 'dropped' else 'secondary' }}">
+                                    {{ item.status.replace('_', ' ').title() }}
+                                </span>
+                                <small class="text-muted d-block">
+                                    {{ item.updated_at.strftime('%b %d, %Y') }}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-3">
+                            <i class="bi bi-clock-history display-6 text-muted"></i>
+                            <p class="text-muted mt-2">No recent activity</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="/browse" class="btn btn-outline-primary w-100">
+                                <i class="bi bi-search d-block mb-1"></i>
+                                Browse Anime
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="/watchlist" class="btn btn-outline-success w-100">
+                                <i class="bi bi-list-check d-block mb-1"></i>
+                                My Watchlist
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="/watchlist?status=completed" class="btn btn-outline-info w-100">
+                                <i class="bi bi-check-circle d-block mb-1"></i>
+                                Completed
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="/watchlist?status=plan_to_watch" class="btn btn-outline-secondary w-100">
+                                <i class="bi bi-bookmark d-block mb-1"></i>
+                                Plan to Watch
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="{{ url_for('recommendations') }}" class="btn btn-outline-warning w-100">
+                                <i class="bi bi-stars d-block mb-1"></i>
+                                Recommendations
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="{{ url_for('all_discussions') }}" class="btn btn-outline-info w-100">
+                                <i class="bi bi-chat-square-text d-block mb-1"></i>
+                                Discussions
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
